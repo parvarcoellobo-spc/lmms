@@ -24,6 +24,8 @@
  */
 
 
+#include <algorithm>
+
 #include <QVarLengthArray>
 #include <QMessageBox>
 
@@ -421,6 +423,17 @@ void LadspaEffect::pluginInstantiation()
 			p->def *= p->scale;
 
 			p->value = p->def;
+
+			// An input port must hold a value before the plugin is activated: some plugins read their
+			// controls in activate(). The SWH delays (delay_n, delay_l, delay_c) size their buffer from
+			// "max delay" there. The default, not the user's value: settings are loaded after activation,
+			// and the plugin must be the same when it is built anew for another sample rate.
+			if (p->rate == BufferRate::ControlRateInput || p->rate == BufferRate::AudioRateInput)
+			{
+				const f_cnt_t length = p->rate == BufferRate::ControlRateInput
+					? 1 : Engine::audioEngine()->framesPerPeriod();
+				std::fill_n(p->buffer, length, p->def / p->scale);
+			}
 
 			p->suggests_logscale = manager->isLogarithmic( m_key, port );
 
