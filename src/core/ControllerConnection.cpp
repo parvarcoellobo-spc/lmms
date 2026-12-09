@@ -107,6 +107,9 @@ void ControllerConnection::setController( Controller * _controller )
 	if( m_controller && m_controller->type() != Controller::ControllerType::Dummy )
 	{
 		m_controller->removeConnection( this );
+		// Let go of the old controller's signals too: otherwise its values still pass through
+		// this connection, and deleting it deletes this connection to the new controller
+		m_controller->disconnect(this);
 	}
 
 	if( !_controller )
