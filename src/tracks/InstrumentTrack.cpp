@@ -40,6 +40,7 @@
 #include "PatternTrack.h"
 #include "PianoRoll.h"
 #include "Pitch.h"
+#include "ProjectJournal.h"
 #include "Song.h"
 
 namespace lmms
@@ -853,6 +854,12 @@ void InstrumentTrack::saveTrackSpecificSettings(QDomDocument& doc, QDomElement& 
 	if (!Engine::getSong()->isSavingProject() ||
 	    !Engine::getSong()->getSaveOptions().discardMIDIConnections.value())
 	{
+		// Switching the auto assigned device off and on again only serves saving: it must not
+		// leave undo steps behind
+		ProjectJournal* journal = Engine::projectJournal();
+		const bool journalling = journal->isJournalling();
+		journal->setJournalling(false);
+
 		// Don't save auto assigned midi device connection
 		bool hasAuto = m_hasAutoMidiDev;
 		autoAssignMidiDevice(false);
@@ -864,6 +871,7 @@ void InstrumentTrack::saveTrackSpecificSettings(QDomDocument& doc, QDomElement& 
 		}
 
 		autoAssignMidiDevice(hasAuto);
+		journal->setJournalling(journalling);
 	}
 
 	m_audioBusHandle.effects()->saveState(doc, thisElement);
