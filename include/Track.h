@@ -314,7 +314,7 @@ protected:
 	BoolModel m_soloModel;
 
 private:
-	bool m_mutedBeforeSolo;
+	bool m_mutedBeforeSolo = false;
 
 	clipVector m_clips;
 
