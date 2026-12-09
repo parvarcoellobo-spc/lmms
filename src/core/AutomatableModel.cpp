@@ -468,11 +468,13 @@ void AutomatableModel::linkToModel(AutomatableModel* other)
 {
 	if (isLinkedToModel(other)) { return; }
 
-	if (valueBuffer() && other->valueBuffer())
+	// Ask each model for its buffer only once: if an audio period ends in between,
+	// a second call can return nullptr
+	const auto buffer = valueBuffer();
+	const auto otherBuffer = other->valueBuffer();
+	if (buffer && otherBuffer)
 	{
-		std::copy_n(other->valueBuffer()->data(),
-			valueBuffer()->length(),
-			valueBuffer()->data());
+		std::copy_n(otherBuffer->data(), buffer->length(), buffer->data());
 	}
 	// copy data from other to this
 	setValue(other->m_value);

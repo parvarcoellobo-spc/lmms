@@ -23,6 +23,9 @@
  */
 
 
+#include <atomic>
+#include <thread>
+
 #include <QtTest>
 #include "AutomatableModel.h"
 #include "ComboBoxModel.h"
@@ -115,6 +118,32 @@ private slots: // tests
 		QVERIFY(m2.value() == m3.value());
 		QVERIFY(!m3.value());
 		QVERIFY(m1.countLinks() == 2);
+	}
+
+	//! linkToModel() must not crash when an audio period ends while it copies the value buffer
+	void LinkWhileAudioPeriodsEnd()
+	{
+		using namespace lmms;
+
+		// End audio periods as fast as possible, like the audio thread does while the user links two knobs
+		std::atomic<bool> stop{false};
+		std::thread periods([&stop] { while (!stop) { AutomatableModel::incrementPeriodCounter(); } });
+
+		int linked = 0;
+		for (int i = 0; i < 2000; ++i)
+		{
+			// Both models just changed, so each has a value buffer in the period it is first asked in
+			FloatModel m1(0.f, 0.f, 5000.f, 1.f);
+			FloatModel m2(0.f, 0.f, 5000.f, 1.f);
+			m1.setValue(1000.f);
+			m2.setValue(2000.f);
+			m2.linkToModel(&m1);
+			if (m2.value() == 1000.f) { ++linked; }
+		}
+
+		stop = true;
+		periods.join();
+		QCOMPARE(linked, 2000);
 	}
 };
 
