@@ -342,6 +342,12 @@ void MainWindow::finalize()
 		this, SLOT(showSettingsDialog()));
 
 	connect(edit_menu, SIGNAL(aboutToShow()), this, SLOT(updateUndoRedoButtons()));
+	// A disabled action ignores its shortcut: enable both again when the menu closes,
+	// so that Ctrl+Z and Ctrl+Y keep working (with nothing to undo or redo they do nothing)
+	connect(edit_menu, &QMenu::aboutToHide, this, [this] {
+		m_undoAction->setEnabled(true);
+		m_redoAction->setEnabled(true);
+	});
 
 	m_viewMenu = new QMenu( this );
 	menuBar()->addMenu( m_viewMenu )->setText( tr( "&View" ) );
